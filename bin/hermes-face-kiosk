@@ -132,13 +132,19 @@ FLAGS=(
   --disable-backgrounding-occluded-windows
   --disable-renderer-backgrounding
   # Hardware GL crashes its process on this box (repeated Crash Reports entries, a
-  # crash page at startup). Software ANGLE keeps a real WebGL context available,
-  # which the face's game needs, without touching the failing driver.
-  --use-gl=angle
-  --use-angle=swiftshader
-  --enable-unsafe-swiftshader
+  # crash page at startup), but software GL is far too slow for a game: it pins
+  # every core. Go through Vulkan instead, which is a different driver path, and
+  # keep software as an escape hatch for a box where that also misbehaves:
+  #   HERMES_FACE_SOFTGL=1 hermes-face-kiosk --app
+  --use-angle=vulkan
+  --enable-features=Vulkan
   --disable-accelerated-video-decode
 )
+
+if [ "${HERMES_FACE_SOFTGL:-0}" = "1" ]; then
+  FLAGS=("${FLAGS[@]/--use-angle=vulkan/--use-angle=swiftshader}")
+  FLAGS+=("--enable-unsafe-swiftshader")
+fi
 
 if [ "$MODE" = "--app" ]; then
   exec "$BROWSER" "--app=$URL" "${FLAGS[@]}"
