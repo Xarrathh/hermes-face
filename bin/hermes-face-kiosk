@@ -131,19 +131,7 @@ FLAGS=(
   --disable-background-timer-throttling
   --disable-backgrounding-occluded-windows
   --disable-renderer-backgrounding
-  # Software ANGLE is the only path that both keeps a WebGL context and paints on
-  # this box: the default GL driver dies (crash page at startup) and the Vulkan
-  # path loads but leaves the canvas blank. It is slower, so a game stays a
-  # separate window; opt into Vulkan with HERMES_FACE_GPU=1 to retest it.
-  --use-gl=angle
-  --use-angle=swiftshader
-  --enable-unsafe-swiftshader
-  --disable-accelerated-video-decode
 )
-
-if [ "${HERMES_FACE_GPU:-0}" = "1" ]; then
-  FLAGS=("${FLAGS[@]/--use-angle=swiftshader/--use-angle=vulkan}")
-fi
 
 if [ "$MODE" = "--app" ]; then
   exec "$BROWSER" "--app=$URL" "${FLAGS[@]}"

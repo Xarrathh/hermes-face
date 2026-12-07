@@ -95,31 +95,13 @@
     HEAD.cy = VH * 0.435 - (0.46 * (1 - crown) * h) / 2;
   }
 
-  // A software rasteriser (SwiftShader, llvmpipe) has no card to hand the pixels to, so
-  // the head is fill-bound there and the cost lands on the compositor's own threads.
-  // Detect it once: the coarse canvas and the lower frame rate below are the difference
-  // between a face that types responsively and one that lags behind the keyboard.
-  function detectSoftGL() {
-    try {
-      const probe = document.createElement('canvas');
-      const gl = probe.getContext('webgl') || probe.getContext('experimental-webgl');
-      if (!gl) return true;                       // no WebGL at all: it is all on the CPU
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
-      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-    } catch (e) {
-      return false;                               // a blocked probe says nothing: assume a card
-    }
-  }
-  const SOFT_GL = detectSoftGL();
-
   function resize() {
     // The frame is fill-bound: measured on a software rasteriser at 1280x577 CSS, the draw
     // cost fits ~12 ms fixed + ~9.6 ms per megapixel, so 2x on a 2 MPx window asked for 3 MPx
     // and 40 ms against a 33.3 ms budget. The budget is therefore pixels, not devicePixelRatio;
     // the face is soft and holographic, so trading a little sharpness on a dense screen is the
     // cheap way to stay inside the budget on a slow machine. 1x screens are untouched.
-    const PIXEL_BUDGET = SOFT_GL ? 0.9e6 : 1.6e6;
+    const PIXEL_BUDGET = 1.6e6;
     VW = Math.max(360, window.innerWidth);
     VH = Math.max(280, window.innerHeight);
     DPR = Math.max(0.75, Math.min(Math.min(2, window.devicePixelRatio || 1),
@@ -1828,7 +1810,7 @@
   let fpsAcc = 0, fpsN = 0;
 
   let lastPaint = 0;
-  const FRAME_MS = 1000 / (SOFT_GL ? 24 : 30);   // 30 fps: the head eases at under 2/s and the rain
+  const FRAME_MS = 1000 / 30;      // 30 fps: the head eases at under 2/s and the rain
                                    // steps at 12 Hz, so 30 is indistinguishable from 40
                                    // here -- and it is a quarter of the CPU. Old note: 40 fps is plenty for a face and leaves the
                                   // compositor room to run its own animations
