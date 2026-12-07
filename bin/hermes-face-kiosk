@@ -131,6 +131,13 @@ FLAGS=(
   --disable-background-timer-throttling
   --disable-backgrounding-occluded-windows
   --disable-renderer-backgrounding
+  # The face is one full-window canvas on a GPU that crashes its process on this box
+  # (repeated Crash Reports entries, "Aw, Snap" on launch). Software raster is fast
+  # enough for a hologram head and never takes the compositor down with it.
+  --disable-gpu
+  --disable-gpu-rasterization
+  --disable-accelerated-2d-canvas
+  --disable-accelerated-video-decode
 )
 
 if [ "$MODE" = "--app" ]; then
