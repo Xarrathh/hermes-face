@@ -131,19 +131,18 @@ FLAGS=(
   --disable-background-timer-throttling
   --disable-backgrounding-occluded-windows
   --disable-renderer-backgrounding
-  # Hardware GL crashes its process on this box (repeated Crash Reports entries, a
-  # crash page at startup), but software GL is far too slow for a game: it pins
-  # every core. Go through Vulkan instead, which is a different driver path, and
-  # keep software as an escape hatch for a box where that also misbehaves:
-  #   HERMES_FACE_SOFTGL=1 hermes-face-kiosk --app
-  --use-angle=vulkan
-  --enable-features=Vulkan
+  # Software ANGLE is the only path that both keeps a WebGL context and paints on
+  # this box: the default GL driver dies (crash page at startup) and the Vulkan
+  # path loads but leaves the canvas blank. It is slower, so a game stays a
+  # separate window; opt into Vulkan with HERMES_FACE_GPU=1 to retest it.
+  --use-gl=angle
+  --use-angle=swiftshader
+  --enable-unsafe-swiftshader
   --disable-accelerated-video-decode
 )
 
-if [ "${HERMES_FACE_SOFTGL:-0}" = "1" ]; then
-  FLAGS=("${FLAGS[@]/--use-angle=vulkan/--use-angle=swiftshader}")
-  FLAGS+=("--enable-unsafe-swiftshader")
+if [ "${HERMES_FACE_GPU:-0}" = "1" ]; then
+  FLAGS=("${FLAGS[@]/--use-angle=swiftshader/--use-angle=vulkan}")
 fi
 
 if [ "$MODE" = "--app" ]; then
