@@ -774,7 +774,7 @@
     },
     {
      "key": "launchAtStartup",
-     "label": "At login",
+     "label": "Open at startup",
      "kind": "select",
      "options": [
       "Off",
