@@ -770,7 +770,7 @@
       "Fullscreen",
       "Windowed"
      ],
-     "default": 0
+     "default": 1
     },
     {
      "key": "launchAtStartup",
@@ -780,7 +780,7 @@
       "Off",
       "On"
      ],
-     "default": 0
+     "default": 1
     }
    ]
   }
