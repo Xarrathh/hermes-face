@@ -21,6 +21,40 @@ UNIT="${HERMES_FACE_UNIT:-hermes-face.service}"
 URL="http://127.0.0.1:${PORT}/face/"
 PROFILE="${HERMES_FACE_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/hermes-face-kiosk}"
 
+# Arguments are parsed before the one-face guard below, because --print-mode has to answer
+# even while a face is already open.
+MODE=""
+PRINT_MODE=0
+for arg in "$@"; do
+  case "$arg" in
+    --app) MODE="--app" ;;
+    --kiosk) MODE="--kiosk" ;;
+    --print-mode) PRINT_MODE=1 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "hermes-face-kiosk: unknown argument $arg" >&2; exit 2 ;;
+  esac
+done
+
+# No flag given: open the way the face's own Launch setting says (config.json,
+# launchMode 0 = fullscreen, 1 = windowed). One source of truth, so a hand-run and the
+# login autostart entry behave the same. Without jq, a broken config, or an older face
+# build the answer is fullscreen -- the way it has always opened.
+if [ -z "$MODE" ]; then
+  MODE="--kiosk"
+  face_home=${HERMES_FACE_HOME:-$HOME/.local/share/hermes-face}
+  if command -v jq >/dev/null 2>&1 && [ -r "$face_home/config.json" ]; then
+    mode_value=$(jq -r '.params.launchMode // 0' "$face_home/config.json" 2>/dev/null || echo 0)
+    [ "$mode_value" = "1" ] && MODE="--app"
+  fi
+fi
+
+# --print-mode: report the resolved window mode and stop, so the setting can be checked
+# without opening a window over the one already running.
+if [ "$PRINT_MODE" = "1" ]; then
+  echo "$MODE"
+  exit 0
+fi
+
 # One face at a time. This launcher can be reached from the Hyprland autostart line
 # and from the kiosk unit; a second copy would open a second fullscreen window over
 # the first, and Chromium with the same profile would hand the URL to the running
@@ -28,15 +62,6 @@ PROFILE="${HERMES_FACE_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/hermes-face
 if pgrep -f -- "--user-data-dir=$PROFILE" >/dev/null 2>&1; then
   exit 0
 fi
-
-MODE="--kiosk"
-for arg in "$@"; do
-  case "$arg" in
-    --app) MODE="--app" ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "hermes-face-kiosk: unknown argument $arg" >&2; exit 2 ;;
-  esac
-done
 
 up() { curl -sf -m 1 -o /dev/null "$URL" 2>/dev/null; }
 

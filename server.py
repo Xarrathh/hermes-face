@@ -538,6 +538,54 @@ def config_rev() -> int:
         return 0
 
 
+# The face's launch settings live in config.json like every other parameter, but their
+# effect is outside the page: which window mode the launcher opens, and whether a desktop
+# autostart entry exists at all. Both are applied here, on save, so a setting never sits
+# in the file claiming something the machine is not doing.
+AUTOSTART = Path.home() / ".config" / "autostart" / "hermes-face.desktop"
+
+
+def launcher_path() -> Path:
+    """The launcher the autostart entry should call: the user copy the installer
+    places on PATH, falling back to the one shipped beside this server."""
+    for cand in (Path.home() / ".local" / "bin" / "hermes-face-kiosk", HERE / "bin" / "hermes-face-kiosk"):
+        if cand.exists():
+            return cand
+    return HERE / "bin" / "hermes-face-kiosk"
+
+
+def apply_launch_settings(cfg: dict) -> None:
+    """Reconcile the autostart entry with launchAtStartup.
+
+    The window mode needs no file here -- the kiosk launcher reads launchMode from
+    config.json itself, which keeps one source of truth and means a hand-run of the
+    launcher behaves the same as the login one.
+    """
+    try:
+        want = int(cfg.get("launchAtStartup") or 0) == 1
+    except (TypeError, ValueError):
+        want = False
+    try:
+        if want:
+            AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+            entry = (
+                "[Desktop Entry]\n"
+                "Type=Application\n"
+                "Name=Hermes Face\n"
+                "Comment=The holographic head, opened the way the Launch settings say\n"
+                f"Exec={launcher_path()}\n"
+                "Terminal=false\n"
+                "X-GNOME-Autostart-enabled=true\n"
+            )
+            tmp = AUTOSTART.with_suffix(".desktop.tmp")
+            tmp.write_text(entry, encoding="utf-8")
+            os.replace(tmp, AUTOSTART)
+        elif AUTOSTART.exists():
+            AUTOSTART.unlink()
+    except OSError as exc:
+        print(f"launch: could not apply autostart setting: {exc}", flush=True)
+
+
 def voxtype_state() -> str:
     try:
         raw = VOXTYPE_STATE.read_text(encoding="utf-8", errors="replace").strip().lower()
@@ -1708,6 +1756,7 @@ class Handler(BaseHTTPRequestHandler):
                     changed = True
                 if changed or "voice" in payload:
                     save_config(cfg)
+                    apply_launch_settings(cfg.get("params") or {})
                 # Colours changed by hand stay changed, but they do not switch the theme hook
                 # off: on the next theme change the hook nudges the hues again, and he can put
                 # his own back afterwards. `hermes-face-theme-sync off` is the real opt-out —

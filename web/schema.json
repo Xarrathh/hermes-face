@@ -757,6 +757,32 @@
      "default": 0.5
     }
    ]
+  },
+  {
+   "id": "launch",
+   "label": "Launch",
+   "params": [
+    {
+     "key": "launchMode",
+     "label": "Open the face",
+     "kind": "select",
+     "options": [
+      "Fullscreen",
+      "Windowed"
+     ],
+     "default": 0
+    },
+    {
+     "key": "launchAtStartup",
+     "label": "At login",
+     "kind": "select",
+     "options": [
+      "Off",
+      "On"
+     ],
+     "default": 0
+    }
+   ]
   }
  ]
 }
